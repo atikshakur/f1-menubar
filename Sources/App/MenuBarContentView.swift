@@ -3,17 +3,22 @@ import SwiftUI
 
 struct MenuBarContentView: View {
     @ObservedObject var store: SessionStore
+    @ObservedObject var launchAtLoginManager: LaunchAtLoginManager
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        Group {
             content
             Divider()
-            Button("Refresh now") {
-                store.refreshNow()
-            }
-            Button("Open OpenF1") {
-                if let url = URL(string: "https://openf1.org") {
-                    NSWorkspace.shared.open(url)
+            Toggle(
+                "Start at Login",
+                isOn: Binding(
+                    get: { launchAtLoginManager.isEnabled },
+                    set: { launchAtLoginManager.setEnabled($0) }
+                )
+            )
+            if launchAtLoginManager.requiresApproval {
+                Button("Open Login Items Settings") {
+                    launchAtLoginManager.openLoginItemsSettings()
                 }
             }
             Divider()
@@ -21,8 +26,6 @@ struct MenuBarContentView: View {
                 NSApp.terminate(nil)
             }
         }
-        .padding(12)
-        .frame(minWidth: 320)
     }
 
     @ViewBuilder
@@ -30,11 +33,10 @@ struct MenuBarContentView: View {
         switch store.state {
         case .loading:
             Text("Loading next F1 session...")
-                .font(.headline)
 
         case let .live(snapshot, lastUpdated):
             sessionBlock(
-                title: "Live now: \(snapshot.primary.sessionName)",
+                title: "Live now: \(snapshot.primary.grandPrixName) \(snapshot.primary.displaySessionName)",
                 session: snapshot.primary,
                 countdownLabel: "Ends in \(store.countdownText(until: snapshot.primary.dateEnd))",
                 lastUpdated: lastUpdated,
@@ -43,7 +45,7 @@ struct MenuBarContentView: View {
             if let next = snapshot.secondary {
                 Divider()
                 sessionBlock(
-                    title: "Next: \(next.sessionName)",
+                    title: "Next: \(next.grandPrixName) \(next.displaySessionName)",
                     session: next,
                     countdownLabel: "Starts in \(store.countdownText(until: next.dateStart))",
                     lastUpdated: nil,
@@ -53,7 +55,7 @@ struct MenuBarContentView: View {
 
         case let .upcoming(snapshot, lastUpdated):
             sessionBlock(
-                title: "Next: \(snapshot.primary.sessionName)",
+                title: "Next: \(snapshot.primary.grandPrixName) \(snapshot.primary.displaySessionName)",
                 session: snapshot.primary,
                 countdownLabel: "Starts in \(store.countdownText(until: snapshot.primary.dateStart))",
                 lastUpdated: lastUpdated,
@@ -62,16 +64,15 @@ struct MenuBarContentView: View {
 
         case let .noUpcoming(lastUpdated):
             Text("No upcoming sessions found")
-                .font(.headline)
             if let lastUpdated {
                 Text("Last updated: \(store.lastUpdatedText(lastUpdated))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
         case let .stale(snapshot, message, lastUpdated):
             sessionBlock(
-                title: snapshot.isLive ? "Live now: \(snapshot.primary.sessionName)" : "Next: \(snapshot.primary.sessionName)",
+                title: snapshot.isLive
+                    ? "Live now: \(snapshot.primary.grandPrixName) \(snapshot.primary.displaySessionName)"
+                    : "Next: \(snapshot.primary.grandPrixName) \(snapshot.primary.displaySessionName)",
                 session: snapshot.primary,
                 countdownLabel: snapshot.isLive
                     ? "Ends in \(store.countdownText(until: snapshot.primary.dateEnd))"
@@ -82,14 +83,9 @@ struct MenuBarContentView: View {
 
         case let .error(message, lastUpdated):
             Text("Unable to load sessions")
-                .font(.headline)
             Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
             if let lastUpdated {
                 Text("Last updated: \(store.lastUpdatedText(lastUpdated))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -103,25 +99,16 @@ struct MenuBarContentView: View {
         status: String?
     ) -> some View {
         Text(title)
-            .font(.headline)
         Text(store.localDateTimeText(session.dateStart))
-            .font(.subheadline)
         Text(countdownLabel)
-            .font(.subheadline)
         if let location = session.locationSummary {
             Text(location)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
         }
         if let status {
             Text(status)
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
         if let lastUpdated {
             Text("Last updated: \(store.lastUpdatedText(lastUpdated))")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
     }
 }

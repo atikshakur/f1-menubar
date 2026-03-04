@@ -92,23 +92,29 @@ final class SessionStore: ObservableObject {
     var menuBarTitle: String {
         switch state {
         case .loading:
-            return "F1 ..."
+            return "F1 | Loading..."
 
-        case .live:
-            return "F1 LIVE"
+        case let .live(snapshot, _):
+            let session = snapshot.primary
+            let countdown = CountdownFormatter.menuBar(until: session.dateEnd, now: now)
+            return "\(session.grandPrixName) | \(session.displaySessionName) | LIVE (\(countdown) left) | \(localDateTimeText(session.dateStart))"
 
         case let .upcoming(snapshot, _):
-            return "F1 in \(CountdownFormatter.menuBar(until: snapshot.primary.dateStart, now: now))"
+            let session = snapshot.primary
+            let countdown = CountdownFormatter.menuBar(until: session.dateStart, now: now)
+            return "\(session.grandPrixName) | \(session.displaySessionName) | in \(countdown) | \(localDateTimeText(session.dateStart))"
 
         case let .stale(snapshot, _, _):
-            let target = snapshot.isLive ? snapshot.primary.dateEnd : snapshot.primary.dateStart
+            let session = snapshot.primary
             if snapshot.isLive {
-                return "F1 LIVE"
+                let countdown = CountdownFormatter.menuBar(until: session.dateEnd, now: now)
+                return "\(session.grandPrixName) | \(session.displaySessionName) | LIVE (\(countdown) left) | \(localDateTimeText(session.dateStart))"
             }
-            return "F1 in \(CountdownFormatter.menuBar(until: target, now: now))"
+            let countdown = CountdownFormatter.menuBar(until: session.dateStart, now: now)
+            return "\(session.grandPrixName) | \(session.displaySessionName) | in \(countdown) | \(localDateTimeText(session.dateStart))"
 
         case .noUpcoming, .error:
-            return "F1 --"
+            return "F1 | No session"
         }
     }
 
