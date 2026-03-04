@@ -1,31 +1,49 @@
-# F1MenuBar
+# F1 Menubar
 
-macOS 13+ menu bar app that shows:
-- next F1 session name
-- local start time
-- countdown until session start (or live status)
+F1 Menubar is a macOS menu bar app that shows the next Formula 1 session at a glance.
 
-Data source: OpenF1 `sessions` endpoint.
+It displays:
+- Grand Prix name
+- Session name (`FP1`, `FP2`, `FP3`, `SQ`, `Sprint`, `Qualifying`, `Race`)
+- Time remaining until the session starts (or live status)
+- Session local date/time in your local timezone
 
-## Run
+## Requirements
 
-1. Open `Package.swift` in Xcode.
-2. Select the `F1MenuBar` scheme.
-3. Run the app.
+- macOS 13 or later
+- Internet connection (for schedule updates)
 
-The app appears in the menu bar with no Dock icon.
+## Install
 
-## Behavior
+1. Open `F1 Menubar.dmg`.
+2. Drag `F1 Menubar.app` to `Applications`.
+3. Open `Applications` and launch `F1 Menubar`.
 
-- Countdown refresh: every 60s
-- API refresh: every 15m
-- Manual refresh: available in menu
-- Offline fallback: uses cached sessions from `UserDefaults`
+The app runs as a menu bar app (no Dock icon).
 
-## Tests
+## First Launch Notes
 
-Run:
+- If macOS blocks the app, open it via right-click -> `Open` and confirm.
+- On first run, the app enables **Start at Login** automatically (if supported by your signed install).
 
-```bash
-swift test
-```
+## How to Use
+
+1. Look at the menu bar text to see the next session info instantly.
+2. Click the menu bar item to open the menu.
+3. Use:
+   - `Start at Login` to enable/disable launch at login
+   - `Quit` to close the app
+
+## Data Refresh
+
+- Countdown updates every minute.
+- Session schedule refreshes automatically every 15 minutes.
+- If the network is unavailable, the app keeps the last cached schedule until refresh succeeds.
+
+## Troubleshooting
+
+- Menu bar text shows `Loading...` for too long:
+  - Check internet connection.
+  - Quit and reopen the app.
+- `Start at Login` needs approval:
+  - Open macOS `System Settings -> General -> Login Items` and allow F1 Menubar.
